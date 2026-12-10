@@ -24,6 +24,16 @@ input[type=file]{display:none}.empty{background:var(--panel);border:1px dashed #
 .icon-btn{border:0;background:#29292f;color:#eee;border-radius:9px;width:34px;height:34px}.icon-btn.favorite{color:#ff5368}.icon-btn.delete{color:#aaa}
 .player{position:fixed;bottom:0;left:0;right:0;background:#151518f5;border-top:1px solid #34343a;padding:10px 15px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(14px)}.player-inner{max-width:728px;margin:auto;display:flex;align-items:center;gap:10px}.now{flex:1;min-width:0}.now strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.now small{font-size:10px;color:var(--muted)}.player button{border:0;background:transparent;color:white;font-size:20px;padding:7px}.player .main-play{background:var(--red);border-radius:50%;width:40px;height:40px;font-size:15px}
 footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacing:1px}
+
+.full-player{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 15%,#54101d 0%,#171015 42%,#09090b 100%);padding:calc(22px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;justify-content:space-between}
+.full-player.open{display:flex}.full-top{width:100%;display:flex;justify-content:space-between;align-items:center}.full-top button{border:0;background:#ffffff16;color:white;border-radius:50%;width:42px;height:42px;font-size:22px}
+.full-label{font-size:10px;letter-spacing:3px;color:#ff8793;font-weight:800}.big-cover{width:min(72vw,330px);aspect-ratio:1;border-radius:25px;background:linear-gradient(145deg,#6a1020,#1b1118 58%,#08080a);border:1px solid #8b2637;box-shadow:0 25px 70px #0009;display:grid;place-items:center;font-size:clamp(70px,22vw,125px);font-weight:1000;letter-spacing:-8px;color:#ffffff20;position:relative;overflow:hidden}.big-cover:after{content:"MEDRA DRILL";position:absolute;bottom:22px;font-size:11px;letter-spacing:4px;color:#ff9aa5}
+.full-meta{text-align:center;width:100%;min-width:0}.full-meta h2{font-size:23px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.full-meta p{color:var(--muted);font-size:12px;margin:7px 0 0}
+.progress-wrap{width:100%;max-width:520px}.progress-wrap input{width:100%;accent-color:var(--red)}.times{display:flex;justify-content:space-between;color:#aaa;font-size:10px;font-variant-numeric:tabular-nums}
+.full-controls{display:flex;align-items:center;justify-content:center;gap:clamp(18px,7vw,38px)}.full-controls button{border:0;background:transparent;color:white;font-size:27px;padding:8px}.full-controls .big-play{width:64px;height:64px;border-radius:50%;background:var(--red);font-size:23px}
+.expand-btn{border:0;background:#29292f;color:#eee;border-radius:9px;width:34px;height:34px;font-size:18px}
+@media(min-width:700px){.full-player{padding-left:max(22px,calc((100vw - 520px)/2));padding-right:max(22px,calc((100vw - 520px)/2))}}
+
 </style>
 </head>
 <body>
@@ -38,7 +48,14 @@ footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacin
 <section id="library" class="empty"><div class="disc">♫</div><h2>La musique arrive</h2><p>Ajoute les fichiers audio de Medra Drill. Ils seront conservés sur cet appareil et accessibles hors connexion.</p></section>
 <footer>MEDRA DRILL · ÉCOUTE HORS LIGNE</footer>
 </main>
-<section class="player"><div class="player-inner"><div class="cover">MD</div><div class="now"><strong id="nowTitle">Aucun morceau sélectionné</strong><small>Medra Drill</small></div><button id="prev" aria-label="Précédent">‹</button><button class="main-play" id="toggle" aria-label="Lecture">▶</button><button id="next" aria-label="Suivant">›</button></div></section>
+<section class="player"><div class="player-inner"><div class="cover">MD</div><div class="now" id="miniNow"><strong id="nowTitle">Aucun morceau sélectionné</strong><small>Medra Drill</small></div><button id="prev" aria-label="Précédent">‹</button><button class="main-play" id="toggle" aria-label="Lecture">▶</button><button id="next" aria-label="Suivant">›</button><button class="expand-btn" id="expandPlayer" aria-label="Ouvrir le lecteur plein écran">⛶</button></div></section>
+<section class="full-player" id="fullPlayer" aria-label="Lecteur musical">
+ <div class="full-top"><button id="closePlayer" aria-label="Fermer">⌄</button><span class="full-label">MEDRA DRILL · NOW PLAYING</span><button id="fullFavorite" aria-label="Favori">♡</button></div>
+ <div class="big-cover">MD</div>
+ <div class="full-meta"><h2 id="fullTitle">Aucun morceau sélectionné</h2><p>MEDRA DRILL</p></div>
+ <div class="progress-wrap"><input id="seekBar" type="range" min="0" max="1000" value="0" aria-label="Position dans la chanson"><div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div></div>
+ <div class="full-controls"><button id="fullPrev" aria-label="Précédent">⏮</button><button class="big-play" id="fullToggle" aria-label="Lecture">▶</button><button id="fullNext" aria-label="Suivant">⏭</button></div>
+</section>
 <audio id="audio"></audio>
 <script>
 const DB_NAME='medra-drill-library',DB_VERSION=1,STORE='tracks';
@@ -70,7 +87,20 @@ function render(){
   el.append(cover,info,play,fav,del);library.append(el);
  });
 }
-async function playTrack(id){const t=tracks.find(x=>x.id===id);if(!t)return;currentId=id;audio.src=makeUrl(t.audio);nowTitle.textContent=t.name;try{await audio.play();toggle.textContent='Ⅱ'}catch(e){toggle.textContent='▶'}}
+async function playTrack(id){const t=tracks.find(x=>x.id===id);if(!t)return;currentId=id;audio.src=makeUrl(t.audio);nowTitle.textContent=t.name;fullTitle.textContent=t.name;try{await audio.play();toggle.textContent='Ⅱ';syncPlayer()}catch(e){toggle.textContent='▶';syncPlayer()}}
+
+const fullPlayer=document.getElementById('fullPlayer'),fullTitle=document.getElementById('fullTitle'),fullToggle=document.getElementById('fullToggle'),seekBar=document.getElementById('seekBar');
+function timeText(s){if(!Number.isFinite(s))return '0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0')}
+function syncPlayer(){const t=tracks.find(x=>x.id===currentId);if(t){nowTitle.textContent=t.name;fullTitle.textContent=t.name;document.getElementById('fullFavorite').textContent=t.favorite?'♥':'♡'}const playing=!audio.paused;toggle.textContent=playing?'Ⅱ':'▶';fullToggle.textContent=playing?'Ⅱ':'▶';document.getElementById('elapsed').textContent=timeText(audio.currentTime);document.getElementById('duration').textContent=timeText(audio.duration);if(Number.isFinite(audio.duration)&&audio.duration>0)seekBar.value=Math.round(audio.currentTime/audio.duration*1000)}
+document.getElementById('expandPlayer').onclick=()=>{fullPlayer.classList.add('open');syncPlayer()};
+document.getElementById('closePlayer').onclick=()=>fullPlayer.classList.remove('open');
+document.getElementById('miniNow').onclick=()=>{fullPlayer.classList.add('open');syncPlayer()};
+document.getElementById('fullPrev').onclick=()=>move(-1);document.getElementById('fullNext').onclick=()=>move(1);
+fullToggle.onclick=()=>toggle.click();
+seekBar.oninput=()=>{if(Number.isFinite(audio.duration)&&audio.duration>0)audio.currentTime=Number(seekBar.value)/1000*audio.duration};
+document.getElementById('fullFavorite').onclick=async()=>{const t=tracks.find(x=>x.id===currentId);if(!t)return;t.favorite=!t.favorite;await updateTrack(t);await refresh();syncPlayer()};
+audio.addEventListener('timeupdate',syncPlayer);audio.addEventListener('loadedmetadata',syncPlayer);audio.addEventListener('play',syncPlayer);audio.addEventListener('pause',syncPlayer);
+
 input.addEventListener('change',async e=>{
  const files=[...e.target.files].filter(f=>f.type.startsWith('audio/'));
  for(const f of files){await saveTrack({name:f.name.replace(/\.[^.]+$/,''),fileName:f.name,mime:f.type,audio:f,type:'singles',favorite:false,addedAt:Date.now()})}
