@@ -1,4 +1,4 @@
-const CACHE_NAME = "medra-drill-shell-v3";
+const CACHE_NAME = "medra-drill-shell-v4";
 const APP_FILES = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", event => {
