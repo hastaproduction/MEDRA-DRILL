@@ -1,0 +1,9 @@
+{
+  "appId": "com.hastaproduction.medradrill",
+  "appName": "MEDRA DRILL",
+  "webDir": "www",
+  "backgroundColor": "#09090b",
+  "android": {
+    "allowMixedContent": false
+  }
+}
