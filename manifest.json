@@ -1,0 +1,11 @@
+{
+  "name": "MEDRA DRILL",
+  "short_name": "MEDRA DRILL",
+  "description": "La bibliothèque musicale de Medra Drill.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b"
+}
