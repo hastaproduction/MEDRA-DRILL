@@ -101,6 +101,59 @@ footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacin
   .player .expand-btn{min-width:82px;height:34px;padding:0 6px;font-size:8px}
 }
 
+
+/* Adaptation stricte aux écrans de téléphone */
+html,body{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
+body{min-height:100dvh}
+.app{width:100%;max-width:760px;min-width:0;margin-inline:auto;padding-left:clamp(10px,4vw,16px);padding-right:clamp(10px,4vw,16px);padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+header,.section-head,.actions,.track,.player-inner,.full-top,.full-meta,.progress-wrap{min-width:0;max-width:100%}
+header{gap:8px;flex-wrap:wrap}
+.brand{font-size:clamp(17px,5vw,20px);letter-spacing:clamp(.5px,.35vw,1.5px)}
+.tag{font-size:clamp(8px,2.5vw,10px);letter-spacing:clamp(1px,.45vw,2px)}
+.hero{width:100%;min-width:0;min-height:clamp(190px,58vw,230px);padding:clamp(17px,5vw,26px)}
+.hero:after{font-size:clamp(100px,38vw,145px);right:6px}
+h1{font-size:clamp(38px,12vw,60px);overflow-wrap:anywhere}
+.section-head{gap:8px}
+.section-head h2{font-size:clamp(16px,5vw,18px)}
+.muted{white-space:nowrap}
+.search-box{width:100%;min-width:0}
+.tabs{width:100%;max-width:100%;overscroll-behavior-x:contain;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.actions .primary,.actions .top-expand{min-height:42px;max-width:100%;white-space:nowrap}
+.actions .hint{flex:1 1 100%;line-height:1.4}
+.track-list{width:100%;min-width:0}
+.track{width:100%;gap:clamp(5px,1.8vw,10px);padding:9px}
+.track-info{flex:1 1 0;min-width:0}
+.track .icon-btn{width:clamp(28px,8.5vw,34px);height:clamp(30px,9vw,34px);flex:0 0 clamp(28px,8.5vw,34px);padding:0;font-size:clamp(13px,4vw,16px)}
+.player{width:100%;max-width:100%;left:0;right:0;overflow:hidden;padding-left:max(6px,env(safe-area-inset-left));padding-right:max(6px,env(safe-area-inset-right))}
+.player-inner{width:100%;max-width:728px;gap:clamp(2px,1.4vw,8px)}
+.player .now{flex:1 1 0;min-width:0}
+.player .expand-btn{min-width:0;max-width:88px;padding-inline:clamp(4px,2vw,9px);font-size:clamp(7px,2.3vw,9px);white-space:nowrap}
+.full-player{width:100%;max-width:100%;overflow:hidden;padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(18px + env(safe-area-inset-bottom));gap:clamp(8px,2.5vh,20px)}
+.full-label{font-size:clamp(8px,2.5vw,10px);letter-spacing:clamp(1px,.7vw,3px);text-align:center}
+.big-cover{width:min(72vw, min(330px, 38vh));max-width:100%;flex:0 1 auto}
+.full-meta h2{font-size:clamp(17px,5.5vw,23px)}
+.full-controls{gap:clamp(12px,6vw,38px);max-width:100%}
+@media(max-width:360px){
+ .app{padding-left:10px;padding-right:10px}
+ .actions .primary{padding-inline:9px;font-size:10px}
+ .actions .top-expand{padding-inline:8px;font-size:10px}
+ .track{gap:4px;padding:8px 6px}
+ .track .icon-btn{width:27px;height:30px;flex-basis:27px}
+ .player-inner{gap:2px}
+ .player .cover{width:29px;height:29px;flex-basis:29px}
+ .player button{width:25px;min-width:25px;flex-basis:25px;padding:2px}
+ .player .main-play{width:31px;height:31px;min-width:31px;flex-basis:31px}
+ .player .expand-btn{max-width:76px;padding-inline:4px;font-size:7px}
+ .full-top{gap:8px}
+}
+@media(max-height:620px){
+ .full-player{gap:5px}
+ .big-cover{width:min(48vw, 34vh, 250px)}
+ .full-controls .big-play{width:52px;height:52px}
+}
+
 </style>
 </head>
 <body>
