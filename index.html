@@ -16,6 +16,7 @@ header{display:flex;justify-content:space-between;align-items:center;padding:10p
 .hero:after{content:"MD";position:absolute;right:12px;top:0;font-size:145px;font-weight:1000;color:#ffffff0b}.eyebrow{font-size:11px;letter-spacing:3px;color:#ff7380;font-weight:800;text-transform:uppercase}
 h1{font-size:clamp(40px,10vw,60px);line-height:.9;letter-spacing:-2px;margin:12px 0;font-weight:1000}.hero p{font-size:13px;color:#ddd;margin:0}
 .section-head{display:flex;justify-content:space-between;align-items:center;margin:27px 2px 13px}h2{font-size:18px;margin:0}.muted{font-size:11px;color:var(--muted)}
+.search-box{display:flex;align-items:center;gap:9px;margin:4px 0 12px;padding:0 13px;height:44px;border:1px solid #39393f;border-radius:12px;background:#17171b;color:#ff6575}.search-box span{font-size:23px;line-height:1}.search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:12px}.search-box input::placeholder{color:#85858e}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px}.tab{white-space:nowrap;border:1px solid #39393f;background:transparent;color:#ddd;border-radius:30px;padding:9px 13px;font-size:12px}.tab.active{background:var(--red);border-color:var(--red);color:white;font-weight:800}
 .actions{display:flex;gap:9px;align-items:center;margin:3px 0 14px}.primary{display:inline-block;background:var(--red);color:white;border:0;border-radius:11px;padding:11px 15px;font-size:12px;font-weight:800}.hint{font-size:10px;color:var(--muted)}
 .top-expand{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 11px;border:1px solid #ff596b;border-radius:11px;background:#292027;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}.top-expand:active{background:var(--red)}
@@ -107,6 +108,7 @@ footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacin
 <header><div class="brand">MEDRA <span>DRILL</span></div><div class="tag">MUSIC PLAYER</div></header>
 <section class="hero"><div class="eyebrow">Bienvenue dans son univers</div><h1>MEDRA<br>DRILL.</h1><p>Une seule scène. Un seul artiste. Toute sa musique.</p></section>
 <div class="section-head"><h2>Ma bibliothèque</h2><span class="muted" id="count">0 morceau</span></div>
+<div class="search-box"><span aria-hidden="true">⌕</span><input id="searchTracks" type="search" placeholder="Rechercher un morceau..." autocomplete="off" aria-label="Rechercher dans la bibliothèque"></div>
 <nav class="tabs" aria-label="Bibliothèque">
 <button class="tab active" data-filter="all">Tout</button><button class="tab" data-filter="albums">Albums</button><button class="tab" data-filter="singles">Singles</button><button class="tab" data-filter="favorites">Favoris</button><button class="tab" data-filter="downloaded">Téléchargés</button>
 </nav>
@@ -127,6 +129,7 @@ footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacin
 const DB_NAME='medra-drill-library',DB_VERSION=1,STORE='tracks';
 const input=document.getElementById('musicFiles'),library=document.getElementById('library'),audio=document.getElementById('audio');
 const nowTitle=document.getElementById('nowTitle'),toggle=document.getElementById('toggle'),count=document.getElementById('count');
+const searchTracks=document.getElementById('searchTracks');
 let db,tracks=[],currentId=null,filter='all',objectUrl=null;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function allTracks(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readonly').objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -136,9 +139,10 @@ function removeTrack(id){return new Promise((resolve,reject)=>{const req=db.tran
 function makeUrl(blob){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(blob);return objectUrl}
 async function refresh(){tracks=await allTracks();render()}
 function render(){
- const shown=tracks.filter(t=>filter==='all'||filter==='downloaded'||(filter==='favorites'&&t.favorite)||(filter==='albums'&&t.type==='albums')||(filter==='singles'&&t.type==='singles'));
+ const term=searchTracks.value.trim().toLocaleLowerCase('fr');
+  const shown=tracks.filter(t=>(filter==='all'||filter==='downloaded'||(filter==='favorites'&&t.favorite)||(filter==='albums'&&t.type==='albums')||(filter==='singles'&&t.type==='singles'))&&t.name.toLocaleLowerCase('fr').includes(term));
  count.textContent=tracks.length+' morceau'+(tracks.length>1?'x':'');
- if(!shown.length){library.className='empty';library.innerHTML='<div class="disc">♫</div><h2>Bibliothèque vide</h2><p>Ajoute les fichiers audio de Medra Drill. Les morceaux importés restent enregistrés sur cet appareil.</p>';return}
+ if(!shown.length){library.className='empty';library.innerHTML=term?'<div class="disc">⌕</div><h2>Aucun résultat</h2><p>Aucun morceau ne correspond à « '+term.replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]))+' ».</p>':'<div class="disc">♫</div><h2>Bibliothèque vide</h2><p>Ajoute les fichiers audio de Medra Drill. Les morceaux importés restent enregistrés sur cet appareil.</p>';return}
  library.className='track-list';library.replaceChildren();
  shown.forEach(t=>{
   const el=document.createElement('article');el.className='track';
@@ -176,6 +180,7 @@ toggle.onclick=async()=>{if(currentId===null){if(tracks.length)await playTrack(t
 async function move(step){if(!tracks.length)return;let i=tracks.findIndex(t=>t.id===currentId);i=(i+step+tracks.length)%tracks.length;await playTrack(tracks[i].id)}
 document.getElementById('prev').onclick=()=>move(-1);document.getElementById('next').onclick=()=>move(1);audio.onended=()=>move(1);
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelector('.tab.active')?.classList.remove('active');b.classList.add('active');filter=b.dataset.filter;render()});
+searchTracks.addEventListener('input',render);
 (async()=>{try{db=await openDB();await refresh()}catch(err){library.innerHTML='<p>Le stockage local n’est pas disponible sur ce navigateur.</p>'}})();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
