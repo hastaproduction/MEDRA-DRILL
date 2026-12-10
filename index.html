@@ -127,11 +127,14 @@ footer{text-align:center;color:#666;font-size:10px;margin-top:26px;letter-spacin
 <audio id="audio"></audio>
 <script>
 const DB_NAME='medra-drill-library',DB_VERSION=1,STORE='tracks';
+const SHARED_TRACKS=[{"key":"shared-medra-1","filename":"MEDRA DRILL LE 03 JANVIER_PROD BY BC SAHEL MUSIC GAO 4.mp3"},{"key":"shared-medra-2","filename":"MEDRA DRILL_04 JAN_PROD BY BC SAHEL MUSIC GAO 4.mp3"},{"key":"shared-medra-3","filename":"MEDRA DRILL_7 SUR 7_PROD BY DAOULA ONE.mp3"},{"key":"shared-medra-4","filename":"MEDRA DRILL_AN BE BIAN FERE_PROD BY BC IHD STUDIO GAO 7.mp3"},{"key":"shared-medra-5","filename":"MEDRA DRILL_I KAANATE_PROD BY DAOULA ONE.mp3"},{"key":"shared-medra-6","filename":"MEDRA DRILL_IR THINDI_PROD BY DAOULA ONE.mp3"},{"key":"shared-medra-7","filename":"MEDRA DRILL_SOURI _PROD BY BC SAHEL MUSIC GAO 4.mp3"}];
+
 const input=document.getElementById('musicFiles'),library=document.getElementById('library'),audio=document.getElementById('audio');
 const nowTitle=document.getElementById('nowTitle'),toggle=document.getElementById('toggle'),count=document.getElementById('count');
 const searchTracks=document.getElementById('searchTracks');
 let db,tracks=[],currentId=null,filter='all',objectUrl=null;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function seedSharedTracks(){const existing=await allTracks();for(const item of SHARED_TRACKS){if(!existing.some(t=>t.sharedKey===item.key)){await saveTrack({sharedKey:item.key,name:item.filename.replace(/^MEDRA DRILL[_ ]*/,'').replace(/\.mp3$/i,'').replace(/_/g,' ').replace(/\s+/g,' ').trim(),fileName:item.filename,mime:'audio/mpeg',remoteUrl:'./'+encodeURIComponent(item.filename),type:'singles',favorite:false,downloaded:false,addedAt:0})}}}
 function allTracks(){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readonly').objectStore(STORE).getAll();req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function saveTrack(track){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readwrite').objectStore(STORE).add(track);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function updateTrack(track){return new Promise((resolve,reject)=>{const req=db.transaction(STORE,'readwrite').objectStore(STORE).put(track);req.onsuccess=()=>resolve();req.onerror=()=>reject(req.error)})}
@@ -140,7 +143,7 @@ function makeUrl(blob){if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL
 async function refresh(){tracks=await allTracks();render()}
 function render(){
  const term=searchTracks.value.trim().toLocaleLowerCase('fr');
-  const shown=tracks.filter(t=>(filter==='all'||filter==='downloaded'||(filter==='favorites'&&t.favorite)||(filter==='albums'&&t.type==='albums')||(filter==='singles'&&t.type==='singles'))&&t.name.toLocaleLowerCase('fr').includes(term));
+  const shown=tracks.filter(t=>(filter==='all'||(filter==='downloaded'&&(t.downloaded||t.audio))||(filter==='favorites'&&t.favorite)||(filter==='albums'&&t.type==='albums')||(filter==='singles'&&t.type==='singles'))&&t.name.toLocaleLowerCase('fr').includes(term));
  count.textContent=tracks.length+' morceau'+(tracks.length>1?'x':'');
  if(!shown.length){library.className='empty';library.innerHTML=term?'<div class="disc">⌕</div><h2>Aucun résultat</h2><p>Aucun morceau ne correspond à « '+term.replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]))+' ».</p>':'<div class="disc">♫</div><h2>Bibliothèque vide</h2><p>Ajoute les fichiers audio de Medra Drill. Les morceaux importés restent enregistrés sur cet appareil.</p>';return}
  library.className='track-list';library.replaceChildren();
@@ -149,15 +152,17 @@ function render(){
   const cover=document.createElement('div');cover.className='cover';cover.textContent='MD';
   const info=document.createElement('div');info.className='track-info';
   const title=document.createElement('strong');title.textContent=t.name;
-  const small=document.createElement('small');small.textContent=(t.type==='albums'?'Album':'Single')+' · Disponible hors ligne';
+  const small=document.createElement('small');small.textContent=(t.type==='albums'?'Album':'Single')+' · '+((t.downloaded||t.audio)?'Disponible hors ligne':'En ligne · téléchargement requis');
   info.append(title,small);
   const play=document.createElement('button');play.className='icon-btn';play.textContent='▶';play.setAttribute('aria-label','Lire '+t.name);play.onclick=()=>playTrack(t.id);
   const fav=document.createElement('button');fav.className='icon-btn favorite';fav.textContent=t.favorite?'♥':'♡';fav.setAttribute('aria-label','Favori');fav.onclick=async()=>{t.favorite=!t.favorite;await updateTrack(t);await refresh()};
+  const dl=document.createElement('button');dl.className='icon-btn';dl.textContent=(t.downloaded||t.audio)?'✓':'↓';dl.setAttribute('aria-label',(t.downloaded||t.audio)?'Téléchargé':'Télécharger pour écouter hors ligne');dl.disabled=!!(t.downloaded||t.audio);dl.onclick=()=>downloadTrack(t.id);
   const del=document.createElement('button');del.className='icon-btn delete';del.textContent='×';del.setAttribute('aria-label','Supprimer');del.onclick=async()=>{if(currentId===t.id){audio.pause();audio.removeAttribute('src');currentId=null;nowTitle.textContent='Aucun morceau sélectionné';toggle.textContent='▶'}await removeTrack(t.id);await refresh()};
-  el.append(cover,info,play,fav,del);library.append(el);
+  el.append(cover,info,play,fav,dl,del);library.append(el);
  });
 }
-async function playTrack(id){const t=tracks.find(x=>x.id===id);if(!t)return;currentId=id;audio.src=makeUrl(t.audio);nowTitle.textContent=t.name;fullTitle.textContent=t.name;try{await audio.play();toggle.textContent='Ⅱ';syncPlayer()}catch(e){toggle.textContent='▶';syncPlayer()}}
+async function downloadTrack(id){const t=tracks.find(x=>x.id===id);if(!t)return;if(t.audio||t.downloaded)return;try{const response=await fetch(t.remoteUrl);if(!response.ok)throw new Error('Téléchargement impossible');t.audio=await response.blob();t.downloaded=true;await updateTrack(t);await refresh();}catch(e){alert('Impossible de télécharger ce morceau. Vérifie ta connexion internet.')}}
+async function playTrack(id){const t=tracks.find(x=>x.id===id);if(!t)return;currentId=id;audio.src=(t.audio?makeUrl(t.audio):t.remoteUrl);nowTitle.textContent=t.name;fullTitle.textContent=t.name;try{await audio.play();toggle.textContent='Ⅱ';syncPlayer()}catch(e){toggle.textContent='▶';syncPlayer()}}
 
 const fullPlayer=document.getElementById('fullPlayer'),fullTitle=document.getElementById('fullTitle'),fullToggle=document.getElementById('fullToggle'),seekBar=document.getElementById('seekBar');
 function timeText(s){if(!Number.isFinite(s))return '0:00';const m=Math.floor(s/60),sec=Math.floor(s%60);return m+':'+String(sec).padStart(2,'0')}
@@ -173,7 +178,7 @@ audio.addEventListener('timeupdate',syncPlayer);audio.addEventListener('loadedme
 
 input.addEventListener('change',async e=>{
  const files=[...e.target.files].filter(f=>f.type.startsWith('audio/'));
- for(const f of files){await saveTrack({name:f.name.replace(/\.[^.]+$/,''),fileName:f.name,mime:f.type,audio:f,type:'singles',favorite:false,addedAt:Date.now()})}
+ for(const f of files){await saveTrack({name:f.name.replace(/\.[^.]+$/,''),fileName:f.name,mime:f.type,audio:f,downloaded:true,type:'singles',favorite:false,addedAt:Date.now()})}
  await refresh();if(currentId===null&&tracks.length)await playTrack(tracks[tracks.length-1].id);input.value='';
 });
 toggle.onclick=async()=>{if(currentId===null){if(tracks.length)await playTrack(tracks[0].id);return}if(audio.paused){await audio.play();toggle.textContent='Ⅱ'}else{audio.pause();toggle.textContent='▶'}};
@@ -181,7 +186,7 @@ async function move(step){if(!tracks.length)return;let i=tracks.findIndex(t=>t.i
 document.getElementById('prev').onclick=()=>move(-1);document.getElementById('next').onclick=()=>move(1);audio.onended=()=>move(1);
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelector('.tab.active')?.classList.remove('active');b.classList.add('active');filter=b.dataset.filter;render()});
 searchTracks.addEventListener('input',render);
-(async()=>{try{db=await openDB();await refresh()}catch(err){library.innerHTML='<p>Le stockage local n’est pas disponible sur ce navigateur.</p>'}})();
+(async()=>{try{db=await openDB();await seedSharedTracks();await refresh()}catch(err){library.innerHTML='<p>Le stockage local n’est pas disponible sur ce navigateur.</p>'}})();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body>
